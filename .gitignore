@@ -1,0 +1,57 @@
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Docker
+*.log
+
+# Local fallback stores
+backend/data/watchlist.json
+backend/data/monitor_state.json
+backend/data/monitoring.jsonl
+backend/data/predictions.jsonl
+backend/data/evaluations.jsonl
+
+# ML artifacts
+backend/artifacts/
+backend/models_store/
+*.joblib
+*.pkl
+
+# Alembic
+backend/alembic/versions/*.pyc
