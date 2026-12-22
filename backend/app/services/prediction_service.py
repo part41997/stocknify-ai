@@ -17,9 +17,9 @@ from app.ml.inference import predict_intraday, predict_swing
 from app.ml.repository import PredictionRepository
 from app.ml.training import DISCLAIMER, train_intraday, train_swing
 from app.providers.base import MarketDataProvider
-from app.providers.exceptions import ProviderError
+from app.providers.exceptions import ProviderError, ProviderNotFoundError
 from app.providers.registry import get_provider
-from app.providers.types import NormalizedCandle
+from app.providers.types import NormalizedCandle, StockSearchHit
 from app.schemas.common import CapabilityStatus
 
 logger = get_logger(__name__)
@@ -37,6 +37,7 @@ class PredictionService:
 
     async def predict_combined(self, symbol: str, exchange: str = "NSE") -> dict[str, Any]:
         context = await self._context(symbol, exchange)
+        resolved = str(context.get("symbol") or symbol).upper()
         if context.get("status") != "ok":
             rejected = {
                 "status": context.get("status"),
@@ -44,7 +45,8 @@ class PredictionService:
                 "detail": context.get("detail"),
             }
             return {
-                "symbol": symbol.upper(),
+                "symbol": resolved,
+                "query": symbol.strip(),
                 "exchange": exchange.upper(),
                 "intraday": rejected,
                 "swing": rejected,
@@ -60,7 +62,8 @@ class PredictionService:
         if self.session is not None:
             persisted = await self._persist(context, {"intraday": intraday, "swing": swing})
         response = {
-            "symbol": symbol.upper(),
+            "symbol": resolved,
+            "query": symbol.strip(),
             "exchange": exchange.upper(),
             "intraday": _public_prediction(intraday),
             "swing": _public_prediction(swing),
@@ -148,7 +151,67 @@ class PredictionService:
             ),
         )
 
+    async def _resolve_listing(self, query: str, exchange: str) -> dict[str, Any]:
+        ticker = query.strip()
+        if not ticker:
+            return {
+                "status": "rejected",
+                "reason": "unresolved_symbol",
+                "detail": "Enter an NSE/BSE symbol or company name.",
+            }
+        try:
+            info = await asyncio.to_thread(self.provider.get_stock_info, ticker, exchange)
+            return {
+                "status": "ok",
+                "symbol": info.symbol,
+                "exchange": info.exchange or exchange.upper(),
+                "name": info.name,
+            }
+        except (ProviderError, ProviderNotFoundError):
+            pass
+        try:
+            hits = await asyncio.to_thread(self.provider.search_stock, ticker, exchange)
+        except ProviderError as exc:
+            return {
+                "status": "rejected",
+                "reason": "unresolved_symbol",
+                "detail": str(exc),
+            }
+        if not hits:
+            compact = ticker.replace(" ", "")
+            if compact.upper() != ticker.upper():
+                try:
+                    info = await asyncio.to_thread(self.provider.get_stock_info, compact, exchange)
+                    return {
+                        "status": "ok",
+                        "symbol": info.symbol,
+                        "exchange": info.exchange or exchange.upper(),
+                        "name": info.name,
+                    }
+                except (ProviderError, ProviderNotFoundError):
+                    pass
+            return {
+                "status": "rejected",
+                "reason": "unresolved_symbol",
+                "detail": (
+                    f"Unable to resolve '{ticker}' on {exchange.upper()}. "
+                    "Use the exchange symbol, for example RELIANCE or VIKRAMSOLR."
+                ),
+            }
+        hit = _best_hit(hits, ticker, exchange)
+        return {
+            "status": "ok",
+            "symbol": hit.symbol,
+            "exchange": hit.exchange,
+            "name": hit.name,
+        }
+
     async def _context(self, symbol: str, exchange: str) -> dict[str, Any]:
+        resolved = await self._resolve_listing(symbol, exchange)
+        if resolved.get("status") != "ok":
+            return {**resolved, "disclaimer": DISCLAIMER}
+        symbol = str(resolved["symbol"])
+        exchange = str(resolved.get("exchange") or exchange)
         try:
             stock_batch = await asyncio.to_thread(self.provider.get_historical_prices, symbol, exchange, interval="1d")
             info = await asyncio.to_thread(self.provider.get_stock_info, symbol, exchange)
@@ -157,6 +220,7 @@ class PredictionService:
                 "status": "rejected",
                 "reason": "incomplete_data",
                 "detail": str(exc),
+                "symbol": symbol,
                 "disclaimer": DISCLAIMER,
             }
         sector = getattr(info, "sector", None)
@@ -175,7 +239,8 @@ class PredictionService:
             return {
                 "status": "rejected",
                 "reason": "incomplete_data",
-                "detail": "Stock or NIFTY history is unavailable",
+                "detail": f"Price history is unavailable for {symbol} or NIFTY 50.",
+                "symbol": symbol,
                 "disclaimer": DISCLAIMER,
             }
         fundamentals: list[dict] = []
@@ -281,6 +346,21 @@ class PredictionService:
             logger.warning("prediction_training_persist_failed", error=str(exc))
             await self.session.rollback()
             return False
+
+
+def _best_hit(hits: list[StockSearchHit], query: str, exchange: str) -> StockSearchHit:
+    wanted = query.strip().upper()
+    compact = wanted.replace(" ", "")
+    for hit in hits:
+        if hit.symbol.upper() in {wanted, compact} and hit.exchange.upper() == exchange.upper():
+            return hit
+    for hit in hits:
+        if hit.symbol.upper() in {wanted, compact}:
+            return hit
+    for hit in hits:
+        if wanted in (hit.name or "").upper() or compact in (hit.name or "").upper().replace(" ", ""):
+            return hit
+    return hits[0]
 
 
 def _candle_row(candle: NormalizedCandle) -> dict[str, Any]:

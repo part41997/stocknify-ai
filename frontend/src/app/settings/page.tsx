@@ -1,11 +1,14 @@
 "use client";
 
 import { HealthPanel } from "@/components/dashboard/health-panel";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { useTheme } from "@/components/theme/theme-provider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDemoFixtures } from "@/lib/demo";
 
 export default function SettingsPage() {
   const demo = useDemoFixtures();
+  const { theme } = useTheme();
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
 
   return (
@@ -14,6 +17,20 @@ export default function SettingsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">Local desk configuration and service health.</p>
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+          <CardDescription>Switch between light and dark mode. The choice is stored in this browser.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm">
+            Current theme: <span className="font-medium capitalize">{theme}</span>
+          </p>
+          <div className="sm:w-40">
+            <ThemeToggle />
+          </div>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Environment</CardTitle>

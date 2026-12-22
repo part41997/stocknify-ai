@@ -73,9 +73,9 @@ export function PerformanceLines({ points }: { points: LinePoint[] }) {
   const y = (value: number) => height - 16 - ((value - min) / span) * (height - 32);
   const path = (key: "strategy" | "buy_hold" | "momentum") =>
     points.map((point, index) => `${index === 0 ? "M" : "L"} ${x(index)} ${y(point[key] ?? 0)}`).join(" ");
-  const markers = (key: "strategy" | "buy_hold" | "momentum", color: string) =>
+  const markers = (key: "strategy" | "buy_hold" | "momentum", className: string) =>
     points.map((point, index) => (
-      <circle key={`${key}-${index}`} cx={x(index)} cy={y(point[key] ?? 0)} r="3.5" fill={color} />
+      <circle key={`${key}-${index}`} cx={x(index)} cy={y(point[key] ?? 0)} r="3.5" fill="currentColor" className={className} />
     ));
 
   return (
@@ -84,10 +84,10 @@ export function PerformanceLines({ points }: { points: LinePoint[] }) {
         <line x1="12" x2={width - 12} y1={y(0)} y2={y(0)} stroke="currentColor" className="text-border" strokeWidth="1" />
         <path d={path("strategy")} fill="none" stroke="currentColor" className="text-primary" strokeWidth="2" />
         <path d={path("buy_hold")} fill="none" stroke="currentColor" className="text-muted-foreground" strokeWidth="2" />
-        <path d={path("momentum")} fill="none" stroke="#7dd3fc" strokeWidth="2" />
-        {markers("strategy", "currentColor")}
-        {markers("buy_hold", "#a1a1aa")}
-        {markers("momentum", "#7dd3fc")}
+        <path d={path("momentum")} fill="none" stroke="currentColor" className="text-chart-4" strokeWidth="2" />
+        {markers("strategy", "text-primary")}
+        {markers("buy_hold", "text-muted-foreground")}
+        {markers("momentum", "text-chart-4")}
       </svg>
       <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
         <span>Strategy</span>

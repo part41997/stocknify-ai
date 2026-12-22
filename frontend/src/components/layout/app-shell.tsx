@@ -20,6 +20,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useDemoFixtures } from "@/lib/demo";
 import { DEMO_BANNER } from "@/lib/fixtures/demo";
@@ -57,9 +58,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="hidden border-r border-sidebar-border bg-sidebar lg:flex lg:flex-col">
         <Brand />
         <Nav pathname={pathname} />
-        <div className="mt-auto border-t border-sidebar-border px-4 py-3">
+        <div className="mt-auto space-y-2 border-t border-sidebar-border px-4 py-3">
           <p className="truncate text-xs text-muted-foreground">{username ?? "Signed in"}</p>
-          <Button className="mt-2 w-full" variant="outline" size="sm" onClick={() => void logout()}>
+          <ThemeToggle />
+          <Button className="w-full" variant="outline" size="sm" onClick={() => void logout()}>
             Sign out
           </Button>
         </div>
@@ -68,9 +70,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
           <Brand compact />
-          <Button variant="outline" size="icon" onClick={() => setOpen((value) => !value)} aria-label="Toggle navigation">
-            {open ? <X /> : <Menu />}
-          </Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle compact />
+            <Button variant="outline" size="icon" onClick={() => setOpen((value) => !value)} aria-label="Toggle navigation">
+              {open ? <X /> : <Menu />}
+            </Button>
+          </div>
         </header>
         {open ? (
           <div className="border-b bg-sidebar px-3 py-3 lg:hidden">

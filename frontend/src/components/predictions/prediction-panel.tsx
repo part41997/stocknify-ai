@@ -50,6 +50,9 @@ export function PredictionPanel() {
           {result ? (
             <p className="mt-3 text-sm text-muted-foreground">
               {[result.symbol, result.exchange ?? exchange, result.status].filter(Boolean).join(" · ")}
+              {result.query && result.symbol && result.query.toUpperCase() !== result.symbol.toUpperCase()
+                ? ` · resolved from ${result.query}`
+                : ""}
               {result.status === "ok" && result.persisted === false
                 ? " · not saved because PostgreSQL is unavailable"
                 : ""}

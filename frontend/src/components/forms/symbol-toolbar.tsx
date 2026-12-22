@@ -33,7 +33,7 @@ export function SymbolToolbar({
       <Input
         value={symbol}
         onChange={(event) => setSymbol(event.target.value)}
-        placeholder="NSE/BSE symbol, e.g. RELIANCE"
+        placeholder="Symbol or company name, e.g. RELIANCE or Vikram Solar"
         aria-label="Symbol"
       />
       <select

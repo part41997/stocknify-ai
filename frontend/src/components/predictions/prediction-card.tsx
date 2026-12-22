@@ -74,15 +74,30 @@ export function PredictionCard({
             <ReasonList title="Risks" items={risks} empty="No additional risks were returned." />
           </>
         ) : (
-          <p className="text-muted-foreground">
-            {result?.reason
-              ? `${result.status ?? "unavailable"}: ${result.reason}${result.detail ? ` — ${result.detail}` : ""}`
-              : "No trained-model probabilities are available for this request."}
-          </p>
+          <p className="text-muted-foreground">{rejectionMessage(result)}</p>
         )}
       </CardContent>
     </Card>
   );
+}
+
+function rejectionMessage(result?: PredictionHorizonResult | null): string {
+  if (!result) {
+    return "No trained-model probabilities are available for this request.";
+  }
+  if (result.detail) {
+    return result.detail;
+  }
+  if (result.reason === "unresolved_symbol") {
+    return "This company name could not be matched to an NSE/BSE symbol. Search the stock and use the exchange ticker.";
+  }
+  if (result.reason === "incomplete_data") {
+    return "Price history is incomplete, so the model did not produce probabilities.";
+  }
+  if (result.reason) {
+    return `${result.status ?? "unavailable"}: ${result.reason}`;
+  }
+  return "No trained-model probabilities are available for this request.";
 }
 
 function Meta({ label, value }: { label: string; value: string }) {

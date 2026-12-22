@@ -25,16 +25,17 @@ export function PriceChart({ data = [], emptyLabel = "No complete candles are av
       return;
     }
 
+    const dark = document.documentElement.classList.contains("dark");
     const chart = createChart(containerRef.current, {
       width: containerRef.current.clientWidth,
       height: 340,
       layout: {
         background: { color: "transparent" },
-        textColor: "#9aa3b2",
+        textColor: dark ? "#9aa3b2" : "#5b6472",
       },
       grid: {
-        vertLines: { color: "rgba(255,255,255,0.04)" },
-        horzLines: { color: "rgba(255,255,255,0.04)" },
+        vertLines: { color: dark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.08)" },
+        horzLines: { color: dark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.08)" },
       },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false },
@@ -62,8 +63,24 @@ export function PriceChart({ data = [], emptyLabel = "No complete candles are av
     });
     resizeObserver.observe(containerRef.current);
 
+    const themeObserver = new MutationObserver(() => {
+      const nextDark = document.documentElement.classList.contains("dark");
+      chart.applyOptions({
+        layout: {
+          background: { color: "transparent" },
+          textColor: nextDark ? "#9aa3b2" : "#5b6472",
+        },
+        grid: {
+          vertLines: { color: nextDark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.08)" },
+          horzLines: { color: nextDark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.08)" },
+        },
+      });
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
     return () => {
       resizeObserver.disconnect();
+      themeObserver.disconnect();
       chart.remove();
       chartRef.current = null;
     };

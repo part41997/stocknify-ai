@@ -167,6 +167,7 @@ export type PredictionHorizonResult = {
 
 export type CombinedPrediction = {
   symbol?: string;
+  query?: string;
   exchange?: string;
   status: string;
   reason?: string;
